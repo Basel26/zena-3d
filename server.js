@@ -889,3 +889,5 @@ start().catch((err) => {
   console.error('Failed to start Zena server:', err);
   process.exit(1);
 });
+if (!process.env.VERCEL) { app.listen(process.env.PORT || 3000); }
+export default app;
