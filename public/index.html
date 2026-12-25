@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>__OG_TITLE__</title>
+  <meta name="description" content="__OG_DESCRIPTION__" />
+  <meta property="og:title" content="__OG_TITLE__" />
+  <meta property="og:description" content="__OG_DESCRIPTION__" />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700;800&family=Marhey:wght@500;700&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body data-theme="newyear" data-mode="light">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <canvas id="confettiCanvas" class="confetti-canvas hidden"></canvas>
+
+  <header class="topbar">
+    <a href="/" class="brand" id="brandLogo">
+      <span class="brand-name">Zena</span>
+      <span class="brand-chick" title="Zena">🐣</span>
+      <span class="brand-occasion" id="brandOccasionEmoji">🎄</span>
+    </a>
+    <div class="topbar-actions">
+      <button type="button" class="btn-ghost" id="openExistingBtn">عندي كود فتح 🔑</button>
+      <button type="button" class="btn-pill icon-pill" id="audioToggle" aria-label="Toggle music" title="Music">🔇</button>
+      <button type="button" class="btn-pill icon-pill" id="modeToggle" aria-label="Toggle theme mode" title="Theme">🌙</button>
+      <button type="button" class="btn-pill" id="langToggle">EN</button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- STUDIO SPLIT-SCREEN VIEW (CREATE OR EDIT DESIGN) -->
+    <section id="viewStudio" class="view studio-layout">
+      <div class="studio-stage-col">
+        <div class="stage-open">
+          <div id="studio3dStage" class="stage-3d studio-canvas"></div>
+          <div class="stage-overlay-bottom">
+            <span class="stage-hint" id="studioDragHint">اسحب لتدوير المجسم 3D ↻</span>
+          </div>
+        </div>
+      </div>
+
+      <form id="studioForm" class="studio-panel card glass">
+        <div class="studio-panel-head">
+          <h1 id="studioTitle">صمّم كبسولتك الـ 3D</h1>
+          <p class="muted" id="studioSubtitle">اختار المناسبة والشكل وزيّنه قدامك لايف — وتقدر تعدّل التصميم في أي وقت.</p>
+        </div>
+
+        <div class="studio-scroll">
+          <!-- Occasion selector -->
+          <div class="field" id="occasionField">
+            <label id="lblOccasion"></label>
+            <div class="occasion-grid" id="occasionGrid"></div>
+          </div>
+
+          <!-- Cultural 3D Variant selector -->
+          <div class="field" id="variantField">
+            <label id="lblVariant"></label>
+            <div class="variant-grid" id="variantGrid"></div>
+          </div>
+
+          <!-- Owner Name & Welcome Note -->
+          <div class="field" id="ownerNameField">
+            <label for="ownerNameInput" id="lblOwnerName"></label>
+            <input type="text" id="ownerNameInput" maxlength="40" placeholder="مثلاً: Zeno / Hania" required autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="welcomeNoteInput" id="lblWelcomeNote"></label>
+            <input type="text" id="welcomeNoteInput" maxlength="160" autocomplete="off" />
+          </div>
+
+          <!-- Unlock Schedule (Fixed vs Custom + Timezone) -->
+          <div class="field" id="scheduleField">
+            <label id="lblUnlockDate"></label>
+            <div id="fixedDateBox" class="fixed-date-box">
+              <div class="fixed-date-main" id="fixedDateDisplay"></div>
+              <div class="fixed-date-sub" id="timezoneDisplay"></div>
+            </div>
+            <div id="customDateBox" class="hidden">
+              <input type="datetime-local" id="unlockDateInput" />
+            </div>
+            <label class="checkbox-row test-toggle">
+              <input type="checkbox" id="testQuickCheck" />
+              <span id="lblTestQuick"></span>
+            </label>
+          </div>
+
+          <!-- Custom Music / Song (ONLY for Special Occasions) -->
+          <div class="field hidden" id="customAudioField">
+            <label id="lblCustomAudio"></label>
+            <div class="audio-upload-box">
+              <div class="audio-upload-row">
+                <label for="customAudioFile" class="btn-secondary upload-label" id="btnUploadAudioLabel"></label>
+                <input type="file" id="customAudioFile" accept=".mp3,.wav,.m4a,.ogg,.webm,audio/*" class="hidden" />
+                <button type="button" class="btn-pill" id="previewAudioBtn"></button>
+                <button type="button" class="btn-ghost hidden" id="clearCustomAudioBtn">✕</button>
+              </div>
+              <div id="audioUploadStatus" class="audio-status muted"></div>
+              <input type="url" id="customAudioUrlInput" maxlength="500" autocomplete="off" />
+            </div>
+          </div>
+
+          <!-- Optional Recovery Email -->
+          <div class="field" id="backupEmailField">
+            <label for="backupEmailInput" id="lblBackupEmail"></label>
+            <input type="email" id="backupEmailInput" maxlength="100" autocomplete="off" />
+          </div>
+
+          <!-- Edit Mode Code Verification -->
+          <div class="field hidden" id="editCodeField">
+            <label for="editCodeInput" id="lblEditCode"></label>
+            <input type="text" id="editCodeInput" class="code-text" placeholder="ZENA-XXXX-XXXX" autocomplete="off" />
+            <p id="editError" class="error-text hidden"></p>
+          </div>
+
+          <hr class="divider" />
+
+          <!-- LIVE 3D CUSTOMIZATION CONTROLS -->
+          <div class="field">
+            <label id="lblColor"></label>
+            <div class="swatch-grid" id="colorGrid"></div>
+          </div>
+
+          <div class="field">
+            <label id="lblTopper"></label>
+            <div class="option-grid cols-4" id="topperGrid"></div>
+          </div>
+
+          <div class="field">
+            <label id="lblLights"></label>
+            <div class="option-grid cols-3" id="lightsGrid"></div>
+          </div>
+
+          <div class="field">
+            <label id="lblOrnaments"></label>
+            <div class="option-grid cols-3" id="ornamentsGrid"></div>
+          </div>
+
+          <div class="field">
+            <label id="lblFloor"></label>
+            <div class="option-grid cols-5" id="floorGrid"></div>
+          </div>
+        </div>
+
+        <div class="studio-footer">
+          <button type="submit" class="btn-primary btn-lg" id="btnStudioSubmit"></button>
+          <button type="button" class="btn-ghost btn-lg hidden" id="btnCancelEdit"></button>
+        </div>
+      </form>
+    </section>
+
+    <!-- CAPSULE VIEW -->
+    <section id="viewCapsule" class="view container hidden">
+      <div class="capsule-hero">
+        <div class="capsule-top-bar">
+          <span class="badge" id="capsuleOccasionBadge"></span>
+          <button type="button" class="btn-pill" id="customizeCapsuleBtn"></button>
+        </div>
+
+        <h1 id="capsuleTitle" class="capsule-main-title"></h1>
+        <p id="capsuleWelcomeNote" class="welcome-quote hidden"></p>
+
+        <div class="stage-wrap lg">
+          <div id="capsule3dStage" class="stage-3d lg"></div>
+          <div id="shakeBubble" class="shake-bubble hidden"></div>
+          <span class="stage-hint" id="capsuleDragHint"></span>
+        </div>
+
+        <div class="capsule-meta card glass">
+          <div class="countdown-box" id="countdownBox">
+            <div class="countdown-label" id="countdownLabel"></div>
+            <div class="countdown-timer" id="countdownTimer">--:--:--</div>
+            <div class="countdown-tz" id="capsuleTzBadge"></div>
+          </div>
+
+          <div class="capsule-stats">
+            <span id="giftCountBadge" class="stat-pill"></span>
+            <button type="button" class="btn-pill music-pill" id="capsuleMusicBtn"></button>
+          </div>
+
+          <div class="actions-row">
+            <button type="button" class="btn-primary" id="openSendModalBtn"></button>
+            <button type="button" class="btn-secondary" id="openUnlockModalBtn"></button>
+            <button type="button" class="btn-ghost" id="copyCurrentLinkBtn"></button>
+            <button type="button" class="btn-ghost" id="shareCapsuleWABtn"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="giftsSection" class="gifts-section">
+        <div class="section-head">
+          <h3 id="giftsSectionTitle"></h3>
+          <button type="button" class="btn-secondary hidden" id="revealAllBtn"></button>
+        </div>
+        <p id="unwrapHintText" class="muted mb-12"></p>
+        <div id="giftsGrid" class="gifts-grid"></div>
+        <p id="emptyGiftsText" class="muted center hidden"></p>
+      </div>
+
+      <div class="center mt-24">
+        <a href="/" class="btn-ghost" id="createOwnLink"></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Zena 🐣</span>
+    <span class="dot">•</span>
+    <span id="footerTagline"></span>
+  </footer>
+
+  <!-- SAVE ACCESS CODE MODAL -->
+  <div id="saveCodeModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card card glass code-modal-card">
+      <div class="success-icon" id="savedModalEmoji">🐣</div>
+      <h2 id="savedModalTitle"></h2>
+      <p class="muted" id="savedModalWarn"></p>
+
+      <div class="secret-box">
+        <div class="secret-code-big" id="modalAccessCode"></div>
+        <div class="secret-sub" id="modalKeepPrivate"></div>
+      </div>
+
+      <div class="slug-row">
+        <span class="muted" id="lblModalLinkCode"></span>
+        <strong id="modalSlugCode" class="mono"></strong>
+      </div>
+      <p id="modalBackupNote" class="backup-note hidden"></p>
+
+      <div class="modal-stack-actions">
+        <button type="button" class="btn-primary btn-lg" id="downloadCodeCardBtn"></button>
+        <button type="button" class="btn-secondary btn-lg" id="copyModalCodeBtn"></button>
+        <button type="button" class="btn-ghost btn-lg" id="copyModalLinkBtn"></button>
+        <button type="button" class="btn-ghost btn-lg" data-close="saveCodeModal" id="btnSavedDone"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEND GIFT MODAL (3D GIFT + CARD STUDIO + PHOTO + COUPON) -->
+  <div id="sendModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="sendModal"></div>
+    <div class="modal-card card glass gift-modal-card">
+      <button type="button" class="modal-close" data-close="sendModal">×</button>
+      <h3 id="sendModalTitle"></h3>
+
+      <form id="sendGiftForm">
+        <!-- Live 3D Gift Preview -->
+        <div class="gift-preview-wrap">
+          <div id="gift3dPreview" class="gift-preview-3d"></div>
+          <span class="stage-hint mini-hint" id="giftPreviewHint"></span>
+        </div>
+
+        <!-- 6 Distinct 3D Gift Shapes -->
+        <div class="field">
+          <label id="lblWrapStyle"></label>
+          <div class="wrap-grid" id="wrapGrid"></div>
+        </div>
+
+        <!-- 3D Gift Size -->
+        <div class="field">
+          <label id="lblGiftSize"></label>
+          <div class="option-grid cols-3" id="giftSizeGrid"></div>
+        </div>
+
+        <!-- 3D Gift Box & Ribbon Colors -->
+        <div class="gift-colors-row">
+          <div class="field">
+            <label id="lblGiftColor"></label>
+            <div class="swatch-grid compact" id="giftColorGrid"></div>
+          </div>
+          <div class="field">
+            <label id="lblRibbonColor"></label>
+            <div class="swatch-grid compact" id="giftRibbonGrid"></div>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <!-- Card Style, Font & Opening Animation -->
+        <div class="field">
+          <label id="lblCardStyle"></label>
+          <div class="option-grid cols-4" id="cardStyleGrid"></div>
+        </div>
+
+        <div class="field">
+          <label id="lblCardFont"></label>
+          <div class="option-grid cols-4" id="cardFontGrid"></div>
+        </div>
+
+        <div class="field">
+          <label id="lblOpenAnim"></label>
+          <div class="option-grid cols-4" id="openAnimGrid"></div>
+        </div>
+
+        <!-- Message Input (previews selected font live) -->
+        <div class="field">
+          <label for="messageContent" id="lblMessage"></label>
+          <textarea id="messageContent" rows="4" maxlength="600" required></textarea>
+          <div class="char-count"><span id="charCount">0</span> / 600</div>
+        </div>
+
+        <!-- Optional Memory Photo Upload -->
+        <div class="field">
+          <label id="lblGiftPhoto"></label>
+          <div class="audio-upload-box">
+            <div class="audio-upload-row">
+              <label for="giftPhotoFile" class="btn-secondary upload-label" id="btnUploadPhotoLabel"></label>
+              <input type="file" id="giftPhotoFile" accept="image/jpeg,image/png,image/webp,image/*" class="hidden" />
+              <button type="button" class="btn-ghost hidden" id="clearGiftPhotoBtn">✕</button>
+            </div>
+            <div id="photoUploadStatus" class="audio-status muted"></div>
+            <div id="giftPhotoPreviewWrap" class="photo-thumb-wrap hidden">
+              <img id="giftPhotoPreviewImg" alt="Memory preview" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Gift Coupon / Voucher -->
+        <div class="field">
+          <label class="checkbox-row">
+            <input type="checkbox" id="hasCouponCheck" />
+            <span id="lblHasCoupon"></span>
+          </label>
+          <div id="couponFields" class="coupon-inputs hidden">
+            <input type="text" id="couponBrandInput" maxlength="50" autocomplete="off" />
+            <input type="text" id="couponOfferInput" maxlength="80" autocomplete="off" />
+            <input type="text" id="couponCodeInput" maxlength="120" class="code-text" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="checkbox-row">
+            <input type="checkbox" id="anonymousCheck" />
+            <span id="lblAnonymous"></span>
+          </label>
+        </div>
+
+        <div class="field" id="senderNameField">
+          <label for="senderNameInput" id="lblSenderName"></label>
+          <input type="text" id="senderNameInput" maxlength="40" autocomplete="off" />
+        </div>
+
+        <button type="submit" class="btn-primary btn-lg" id="btnSendGift"></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- UNLOCK MODAL -->
+  <div id="unlockModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="unlockModal"></div>
+    <div class="modal-card card glass">
+      <button type="button" class="modal-close" data-close="unlockModal">×</button>
+      <h3 id="unlockModalTitle"></h3>
+      <p class="muted" id="unlockModalDesc"></p>
+
+      <form id="unlockForm">
+        <div class="field hidden" id="manualSlugField">
+          <label for="manualSlugInput" id="lblManualSlug"></label>
+          <input type="text" id="manualSlugInput" placeholder="a1b2c3d" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label for="unlockCodeInput" id="lblUnlockCode"></label>
+          <input type="text" id="unlockCodeInput" class="code-text" placeholder="ZENA-XXXX-XXXX" required autocomplete="off" />
+        </div>
+
+        <p id="unlockError" class="error-text hidden"></p>
+        <button type="submit" class="btn-primary btn-lg" id="btnUnlockSubmit"></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- GIFT REVEAL MODAL (CARD STYLES + PHOTO + SCRATCH COUPON + STORY SHARE) -->
+  <div id="revealModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="revealModal"></div>
+    <div class="modal-card card glass reveal-card" id="revealCardSurface" data-card-style="classic" data-card-font="cairo">
+      <button type="button" class="modal-close" data-close="revealModal">×</button>
+      <div class="reveal-emoji" id="revealEmoji">🎁</div>
+      <div class="reveal-sender" id="revealSender"></div>
+
+      <!-- Optional Memory Photo -->
+      <div id="revealPhotoWrap" class="reveal-photo-wrap hidden">
+        <img id="revealPhotoImg" alt="Memory photo" />
+      </div>
+
+      <!-- Message Content -->
+      <div class="reveal-body" id="revealBody"></div>
+
+      <!-- Optional Scratch-to-Reveal Coupon Voucher -->
+      <div id="revealCouponBox" class="voucher-card hidden">
+        <div class="voucher-head">
+          <span class="voucher-badge">🎟️</span>
+          <div>
+            <div class="voucher-brand" id="revealCouponBrand"></div>
+            <div class="voucher-offer" id="revealCouponOffer"></div>
+          </div>
+        </div>
+        <div class="scratch-wrap" id="scratchWrap">
+          <div class="voucher-code-under" id="revealCouponCode"></div>
+          <canvas id="scratchCanvas" class="scratch-canvas"></canvas>
+        </div>
+        <div class="voucher-foot">
+          <span id="scratchHint" class="scratch-hint"></span>
+          <button type="button" class="btn-pill" id="copyCouponCodeBtn"></button>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button type="button" class="btn-primary" id="revealShareStoryBtn"></button>
+        <button type="button" class="btn-secondary" id="revealStoryBtn"></button>
+        <button type="button" class="btn-ghost" data-close="revealModal" id="revealCloseBtn"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="/audio.js"></script>
+  <script src="/scene3d.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
