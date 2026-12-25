@@ -54,6 +54,15 @@
     x.fillStyle = '#94a3b8'; x.font = '500 28px sans-serif'; x.fillText('Tap story link to open & send yours ✨✨✨', 540, 1505);
     return c;
   };
+  const canvasToFile = (canvas, filename) => new Promise((res) => {
+    canvas.toBlob((blob) => {
+      if (!blob) return res(null);
+      res(new File([blob], filename, { type: 'image/png' }));
+    }, 'image/png');
+  });
+  const triggerDownload = (dataUrl, filename) => {
+    const a = document.createElement('a'); a.href = dataUrl; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  };
   const copyLink = async (url, labelEl) => {
     try { await navigator.clipboard.writeText(url); } catch (_) {}
     if (labelEl) { const old = labelEl.textContent; labelEl.textContent = 'Copied!'; setTimeout(() => { labelEl.textContent = old; }, 1500); }
@@ -61,19 +70,25 @@
   const openModal = async () => {
     const d = getData();
     let photo = localStorage.getItem(PHOTO_KEY) || '';
+    let currentCanvas = null;
+    let currentPng = '';
+    const fileName = 'zena-story-' + d.id + '.png';
     const shareMsg = 'Zena 🐣 — Celebrate every moment and leave a wish ✨✨✨ ' + d.url;
     await copyLink(d.url);
     document.getElementById('zena-story-modal')?.remove();
     const m = document.createElement('div'); m.id = 'zena-story-modal';
     m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
     const box = document.createElement('div');
-    box.style.cssText = 'background:#171826;color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:16px;max-width:430px;width:100%;padding:14px;display:flex;flex-direction:column;gap:10px;';
+    box.style.cssText = 'background:#171826;color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:16px;max-width:440px;width:100%;padding:14px;display:flex;flex-direction:column;gap:10px;';
     const top = document.createElement('div'); top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
     const title = document.createElement('strong'); title.textContent = 'Zena 🐣 Story Card';
     const close = document.createElement('button'); close.textContent = 'X'; close.style.cssText = 'background:none;border:none;color:#fff;font-size:18px;cursor:pointer;'; close.onclick = () => m.remove();
     top.append(title, close);
-    const img = document.createElement('img'); img.alt = 'Story Card'; img.style.cssText = 'width:100%;max-height:46vh;object-fit:contain;border-radius:12px;background:#0b0d17;';
-    const refreshPreview = async () => { const cv = await makeCard(d, photo); const png = cv.toDataURL('image/png'); img.src = png; dl.href = png; };
+    const hint = document.createElement('div'); hint.style.cssText = 'font-size:12px;color:#cbd5e1;background:rgba(255,255,255,0.05);padding:8px 10px;border-radius:10px;line-height:1.45;';
+    hint.textContent = 'Link copied automatically. Use Share Image for Story/Apps, or Download PNG + paste Link Sticker.';
+    const img = document.createElement('img'); img.alt = 'Story Card'; img.style.cssText = 'width:100%;max-height:42vh;object-fit:contain;border-radius:12px;background:#0b0d17;';
+    const dl = document.createElement('a'); dl.download = fileName; dl.textContent = 'Download PNG'; dl.style.cssText = 'flex:1;text-align:center;padding:9px;border-radius:10px;background:#27293d;color:#fff;text-decoration:none;font-weight:700;border:1px solid rgba(255,255,255,0.14);';
+    const refreshPreview = async () => { currentCanvas = await makeCard(d, photo); currentPng = currentCanvas.toDataURL('image/png'); img.src = currentPng; dl.href = currentPng; };
     const fileInput = document.createElement('input'); fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
     fileInput.onchange = () => {
       const f = fileInput.files && fileInput.files[0]; if (!f) return;
@@ -81,26 +96,35 @@
       r.onload = async () => { photo = String(r.result || ''); try { localStorage.setItem(PHOTO_KEY, photo); } catch (_) {} await refreshPreview(); };
       r.readAsDataURL(f);
     };
+    const shareImageFlow = async (fallbackUrl, btnEl) => {
+      await copyLink(d.url, btnEl);
+      if (!currentCanvas) await refreshPreview();
+      const file = await canvasToFile(currentCanvas, fileName);
+      if (navigator.share && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'Zena 🐣', text: shareMsg, url: d.url }); return; } catch (_) {}
+      }
+      triggerDownload(currentPng, fileName);
+      if (fallbackUrl) window.open(fallbackUrl, '_blank', 'noopener');
+    };
     const actRow = document.createElement('div'); actRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
     const pickBtn = document.createElement('button'); pickBtn.textContent = 'Change Photo'; pickBtn.style.cssText = 'flex:1;padding:9px;border-radius:10px;background:#25273b;color:#fff;border:1px solid rgba(255,255,255,0.16);font-weight:700;cursor:pointer;'; pickBtn.onclick = () => fileInput.click();
-    const dl = document.createElement('a'); dl.download = 'zena-story-' + d.id + '.png'; dl.textContent = 'Download PNG'; dl.style.cssText = 'flex:1;text-align:center;padding:9px;border-radius:10px;background:#ff6600;color:#fff;text-decoration:none;font-weight:700;';
     const cp = document.createElement('button'); cp.textContent = 'Link Copied'; cp.style.cssText = 'flex:1;padding:9px;border-radius:10px;background:#1f3a2e;color:#86efac;border:1px solid rgba(134,239,172,0.25);font-weight:700;cursor:pointer;'; cp.onclick = () => copyLink(d.url, cp);
     actRow.append(pickBtn, dl, cp);
     const socGrid = document.createElement('div'); socGrid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:7px;';
     const mkSoc = (label, bg, onClick) => {
       const b = document.createElement('button'); b.textContent = label; b.type = 'button';
-      b.style.cssText = 'padding:8px 6px;border-radius:9px;border:none;color:#fff;font-weight:700;font-size:12px;cursor:pointer;background:' + bg + ';';
-      b.onclick = onClick; return b;
+      b.style.cssText = 'padding:9px 6px;border-radius:9px;border:none;color:#fff;font-weight:700;font-size:12px;cursor:pointer;background:' + bg + ';';
+      b.onclick = () => onClick(b); return b;
     };
     socGrid.append(
-      mkSoc('WhatsApp', '#16a34a', () => window.open('https://wa.me/?text=' + encodeURIComponent(shareMsg), '_blank', 'noopener')),
-      mkSoc('Facebook', '#1877f2', () => window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(d.url), '_blank', 'noopener')),
-      mkSoc('Snapchat', '#eab308', async (e) => { await copyLink(d.url, e.target); window.open('https://www.snapchat.com/', '_blank', 'noopener'); }),
-      mkSoc('TikTok', '#111827', async (e) => { await copyLink(d.url, e.target); window.open('https://www.tiktok.com/', '_blank', 'noopener'); }),
-      mkSoc('Instagram', '#db2777', async (e) => { await copyLink(d.url, e.target); window.open('https://www.instagram.com/', '_blank', 'noopener'); }),
-      mkSoc('More Apps', '#4f46e5', async () => { if (navigator.share) { try { await navigator.share({ title: 'Zena 🐣', text: shareMsg, url: d.url }); } catch (_) {} } else { await copyLink(d.url); } })
+      mkSoc('Share Image', '#ff6600', (b) => shareImageFlow('', b)),
+      mkSoc('WhatsApp', '#16a34a', async (b) => { await copyLink(d.url, b); triggerDownload(currentPng, fileName); window.open('https://wa.me/?text=' + encodeURIComponent(shareMsg), '_blank', 'noopener'); }),
+      mkSoc('Facebook', '#1877f2', (b) => shareImageFlow('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(d.url), b)),
+      mkSoc('Instagram', '#db2777', (b) => shareImageFlow('https://www.instagram.com/', b)),
+      mkSoc('Snapchat', '#ca8a04', (b) => shareImageFlow('https://www.snapchat.com/', b)),
+      mkSoc('TikTok', '#111827', (b) => shareImageFlow('https://www.tiktok.com/', b))
     );
-    box.append(top, img, fileInput, actRow, socGrid); m.append(box);
+    box.append(top, hint, img, fileInput, actRow, socGrid); m.append(box);
     m.onclick = (e) => { if (e.target === m) m.remove(); };
     document.body.appendChild(m);
     await refreshPreview();
